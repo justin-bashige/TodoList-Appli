@@ -1,36 +1,26 @@
 import 'package:flutter/material.dart';
 
-class Search extends StatefulWidget {
-  @override
-  State<Search> createState() => _SearchState();
-}
-
-class _SearchState extends State<Search> {
+class Rechercher extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color.fromARGB(255, 0, 16, 39),
-
       appBar: AppBar(
-        iconTheme: IconThemeData(color: Colors.white),
-        backgroundColor: Color.fromARGB(255, 0, 16, 39),
+        actions: [IconButton(onPressed: () {}, icon: Icon(Icons.history))],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(8),
-          child: Column(
-            children: [
-              SearchBar(
-                // constraints: BoxConstraints(maxHeight: 35),
-                leading: Icon(
-                  Icons.search,
-                  color: const Color.fromARGB(255, 0, 3, 34),
-                ),
+      backgroundColor: Color.fromARGB(255, 0, 16, 39),
+      body: ListView(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(top: 30, left: 10, right: 10, bottom: 30),
+            child: Hero(
+              tag: "recherche",
+              child: SearchBar(
+                onChanged: (value) => Text(''),
                 hintText: 'Rechercher...',
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

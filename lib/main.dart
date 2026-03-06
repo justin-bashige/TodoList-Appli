@@ -1,10 +1,22 @@
-import 'package:db_exos/pages/Search.dart';
+import 'dart:io';
+
 import 'package:db_exos/pages/myNotes.dart';
-import 'package:db_exos/pages/notifications.dart';
+import 'package:db_exos/state_management/myNotes_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
-  runApp(const MyApp());
+  if (Platform.isWindows) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+  runApp(
+    MultiProvider(
+      providers: [ChangeNotifierProvider(create: (_) => ManagementProvider())],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatefulWidget {
@@ -18,13 +30,6 @@ class _MyAppState extends State<MyApp> {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      routes: {
-        '/Search': (context) => Search(),
-        '/Notifications': (context) => Notifications(),
-      },
-      debugShowCheckedModeBanner: false,
-      home: Rechercher(),
-    );
+    return MaterialApp(debugShowCheckedModeBanner: false, home: TodoApp());
   }
 }
