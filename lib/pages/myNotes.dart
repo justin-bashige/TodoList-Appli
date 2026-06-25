@@ -1,7 +1,9 @@
 import 'package:db_exos/database/todo_app_database.dart';
 import 'package:db_exos/models/todo_model.dart';
 import 'package:db_exos/pages/herotag.dart';
+import 'package:db_exos/pages/weather.dart';
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 // import '';
 
 class TodoApp extends StatefulWidget {
@@ -21,19 +23,49 @@ class _TodoApp extends State<TodoApp> {
   void initState() {
     super.initState();
     TaskFuture = _todoAppDatabase.LireNotes();
+    _loadCounter();
+  }
+
+  Future<void> _loadCounter() async {
+    try {
+      final list = await _todoAppDatabase.LireNotes();
+      final remaining = list.where((t) => t.Done == 0).length;
+      setState(() {
+        counter = remaining;
+      });
+    } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          form(context);
-        },
+      floatingActionButton: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          FloatingActionButton(
+            mini: true,
+            backgroundColor: Colors.black,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => Weather()),
+              );
+            },
+            child: FaIcon(FontAwesomeIcons.cloudSun, color: Colors.amberAccent),
+          ),
+          SizedBox(height: 10),
+          FloatingActionButton(
+            onPressed: () {
+              form(context);
+            },
+            backgroundColor: const Color.fromARGB(255, 74, 135, 185),
 
-        backgroundColor: const Color.fromARGB(255, 74, 135, 185),
-
-        child: Icon(Icons.add, color: const Color.fromARGB(255, 208, 214, 253)),
+            child: Icon(
+              Icons.add,
+              color: const Color.fromARGB(255, 208, 214, 253),
+            ),
+          ),
+        ],
       ),
       backgroundColor: Color.fromARGB(255, 0, 16, 39),
       appBar: AppBar(
@@ -219,7 +251,7 @@ class _TodoApp extends State<TodoApp> {
                 style: TextStyle(color: Colors.white),
               ),
             );
-          } else if (!snapshot.hasData || snapshot.data!.isNotEmpty) {
+          } else if (snapshot.hasData && snapshot.data!.isNotEmpty) {
             // <Map<String, dynamic>>
             try {
               final List TachesAll = snapshot.data!;
@@ -250,7 +282,7 @@ class _TodoApp extends State<TodoApp> {
                             child: OutlinedButton.icon(
                               onPressed: () {
                                 TodoAppDatabase.instance.DeleteNotes(OneTache);
-                                counter = counter - 1;
+                                counter = (counter - 1) < 0 ? 0 : (counter - 1);
                                 setState(() {
                                   TaskFuture = TodoAppDatabase.instance
                                       .LireNotes();
@@ -312,27 +344,27 @@ class _TodoApp extends State<TodoApp> {
                           PopupMenuItem(
                             child: OutlinedButton.icon(
                               onPressed: () async {
-                                if (OneTache.Done == 1) {
-                                  await TodoAppDatabase.instance.UpdateNotes(
-                                    OneTache.id!,
-                                    NewTache.text,
-                                    NewDesc.text,
-                                    0,
-                                  );
-                                } else {
-                                  await TodoAppDatabase.instance.UpdateNotes(
-                                    OneTache.id!,
-                                    NewTache.text,
-                                    NewDesc.text,
-                                    1,
-                                  );
-                                }
+                                final newDone = OneTache.Done == 1 ? 0 : 1;
+                                await TodoAppDatabase.instance.UpdateNotes(
+                                  OneTache.id!,
+                                  NewTache.text,
+                                  NewDesc.text,
+                                  newDone,
+                                );
 
-                                Navigator.pop(context);
+                                // adjust counter: decrease when marking done, increase when marking undone
                                 setState(() {
+                                  if (newDone == 1) {
+                                    counter = (counter - 1) < 0
+                                        ? 0
+                                        : (counter - 1);
+                                  } else {
+                                    counter = counter + 1;
+                                  }
                                   TaskFuture = TodoAppDatabase.instance
                                       .LireNotes();
                                 });
+                                Navigator.pop(context);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Row(
@@ -433,153 +465,184 @@ class _TodoApp extends State<TodoApp> {
                         ],
                       );
                     },
-                    child: ListTile(
-                      leading: Icon(
-                        Icons.task_outlined,
-                        color: OneTache.Done == 1 ? Colors.blue : Colors.grey,
+                    child: Card(
+                      margin: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      trailing: IconButton(
-                        onPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (context) {
-                              return AlertDialog(
-                                content: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    TextField(
-                                      controller: NewTache,
-                                      decoration: InputDecoration(
-                                        border: OutlineInputBorder(),
-                                        hintText: 'Nouvelle Tache',
-                                        suffixIcon: Icon(Icons.edit),
-                                      ),
-                                    ),
-                                    SizedBox(height: 15),
-                                    TextField(
-                                      controller: NewDesc,
-                                      decoration: InputDecoration(
-                                        border: OutlineInputBorder(),
-                                        hintText: 'Nouvelle Description',
-                                        suffixIcon: Icon(Icons.description),
-                                      ),
-                                    ),
-                                    SizedBox(height: 15),
-                                    Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(10),
-                                        color: Colors.blue,
-                                      ),
-                                      height: 40,
-                                      width: 350,
-                                      child: TextButton(
-                                        onPressed: () async {
-                                          if (NewTache.text.isNotEmpty) {
-                                            await TodoAppDatabase.instance
-                                                .UpdateNotes(
-                                                  OneTache.id!,
-                                                  NewTache.text,
-                                                  NewDesc.text,
-                                                  0,
-                                                );
-                                          } else {
-                                            return print('Sisissez sth');
-                                          }
-                                          NewTache.clear();
-                                          NewDesc.clear();
-                                          setState(() {
-                                            TaskFuture = TodoAppDatabase
-                                                .instance
-                                                .LireNotes();
-                                          });
-                                          Navigator.pop(context);
-                                        },
-                                        child: Row(
-                                          children: [
-                                            SizedBox(width: 75),
-                                            Text(
-                                              'Valider   ',
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                            Icon(
-                                              Icons.send_outlined,
-                                              color: Colors.white,
-                                            ),
-                                          ],
+                      color: Color.fromARGB(255, 6, 24, 54),
+                      elevation: 4,
+                      child: ListTile(
+                        title: Text(
+                          OneTache.Task?.toString() ?? 'sans tache',
+                          style: TextStyle(
+                            color: OneTache.Done == 1
+                                ? Colors.blue[200]
+                                : Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            decoration: OneTache.Done == 1
+                                ? TextDecoration.lineThrough
+                                : TextDecoration.none,
+                          ),
+                        ),
+                        subtitle: Text(
+                          OneTache.Description ?? 'sans description',
+                          style: TextStyle(
+                            color: OneTache.Done == 1
+                                ? Colors.blue[100]
+                                : Colors.white70,
+                            decoration: OneTache.Done == 1
+                                ? TextDecoration.lineThrough
+                                : TextDecoration.none,
+                          ),
+                        ),
+                        leading: CircleAvatar(
+                          radius: 20,
+                          backgroundColor: OneTache.Done == 1
+                              ? Colors.blue
+                              : Colors.grey[700],
+                          child: Icon(
+                            Icons.task_alt,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                        trailing: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: Colors.white12,
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (context) {
+                                  return AlertDialog(
+                                    content: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TextField(
+                                          controller: NewTache,
+                                          decoration: InputDecoration(
+                                            border: OutlineInputBorder(),
+                                            hintText: 'Nouvelle Tache',
+                                            suffixIcon: Icon(Icons.edit),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                    SizedBox(height: 10),
-                                    Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(10),
-                                        color: const Color.fromARGB(
-                                          255,
-                                          0,
-                                          0,
-                                          0,
+                                        SizedBox(height: 15),
+                                        TextField(
+                                          controller: NewDesc,
+                                          decoration: InputDecoration(
+                                            border: OutlineInputBorder(),
+                                            hintText: 'Nouvelle Description',
+                                            suffixIcon: Icon(Icons.description),
+                                          ),
                                         ),
-                                      ),
-                                      height: 40,
-                                      width: 350,
-                                      child: TextButton(
-                                        onPressed: () async {
-                                          Navigator.pop(context);
-                                        },
-                                        child: Row(
-                                          children: [
-                                            SizedBox(width: 75),
-                                            Text(
-                                              'Annuler   ',
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                              ),
+                                        SizedBox(height: 15),
+                                        Container(
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              10,
                                             ),
-                                            Icon(
-                                              Icons.close,
-                                              color: const Color.fromARGB(
-                                                255,
-                                                255,
-                                                0,
-                                                0,
-                                              ),
+                                            color: Colors.blue,
+                                          ),
+                                          height: 40,
+                                          width: 350,
+                                          child: TextButton(
+                                            onPressed: () async {
+                                              if (NewTache.text.isNotEmpty) {
+                                                await TodoAppDatabase.instance
+                                                    .UpdateNotes(
+                                                      OneTache.id!,
+                                                      NewTache.text,
+                                                      NewDesc.text,
+                                                      0,
+                                                    );
+                                              } else {
+                                                return print('Sisissez sth');
+                                              }
+                                              NewTache.clear();
+                                              NewDesc.clear();
+                                              setState(() {
+                                                TaskFuture = TodoAppDatabase
+                                                    .instance
+                                                    .LireNotes();
+                                              });
+                                              Navigator.pop(context);
+                                            },
+                                            child: Row(
+                                              children: [
+                                                SizedBox(width: 75),
+                                                Text(
+                                                  'Valider   ',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                                Icon(
+                                                  Icons.send_outlined,
+                                                  color: Colors.white,
+                                                ),
+                                              ],
                                             ),
-                                          ],
+                                          ),
                                         ),
-                                      ),
+                                        SizedBox(height: 10),
+                                        Container(
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                            color: const Color.fromARGB(
+                                              255,
+                                              0,
+                                              0,
+                                              0,
+                                            ),
+                                          ),
+                                          height: 40,
+                                          width: 350,
+                                          child: TextButton(
+                                            onPressed: () async {
+                                              Navigator.pop(context);
+                                            },
+                                            child: Row(
+                                              children: [
+                                                SizedBox(width: 75),
+                                                Text(
+                                                  'Annuler   ',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                                Icon(
+                                                  Icons.close,
+                                                  color: const Color.fromARGB(
+                                                    255,
+                                                    255,
+                                                    0,
+                                                    0,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
+                                  );
+                                },
                               );
                             },
-                          );
-                        },
-                        icon: Icon(Icons.edit, color: Colors.white, size: 19),
-                      ),
-                      title: Text(
-                        OneTache.Task?.toString() ?? 'sans tache',
-                        style: TextStyle(
-                          color: OneTache.Done == 1
-                              ? Colors.blue
-                              : Colors.white,
-                          fontWeight: FontWeight.bold,
-                          decoration: OneTache.Done == 1
-                              ? TextDecoration.lineThrough
-                              : TextDecoration.none,
-                        ),
-                      ),
-                      subtitle: Text(
-                        OneTache.Description ?? 'sans description',
-                        style: TextStyle(
-                          color: OneTache.Done == 1
-                              ? Colors.blue
-                              : Colors.white,
-                          decoration: OneTache.Done == 1
-                              ? TextDecoration.lineThrough
-                              : TextDecoration.none,
-                          decorationThickness: 3,
+                            icon: Icon(
+                              Icons.edit,
+                              color: Colors.white,
+                              size: 19,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -713,10 +776,6 @@ class _TodoApp extends State<TodoApp> {
                             Desc.text,
                             0,
                           );
-                          setState(() {
-                            TodoAppDatabase;
-                            TaskFuture;
-                          });
                         } catch (e) {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
